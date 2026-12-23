@@ -14,6 +14,20 @@
   :focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
   [hidden] { display:none !important; }
   .board { position:relative; min-height:100vh; min-height:100svh; overflow:hidden; display:flex; flex-direction:column; padding:40px 5vw; }
+  .scene { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+  .scene.quiet { opacity:.5; }
+  .scene.quiet .scan { display:none; }
+  .open .coords { visibility:hidden; }
+  .grid { position:absolute; inset:0; background:
+    linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/64px 64px,
+    linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/64px 64px; }
+  .land { position:absolute; left:0; top:0; width:100vw; height:100%; }
+  .scan { position:absolute; left:0; top:-220px; width:100%; height:220px; overflow:hidden; border-bottom:2px solid rgba(39,180,255,.55);
+    background:linear-gradient(transparent,rgba(39,180,255,.09)); animation:down 11s linear infinite; }
+  .scan .land { top:220px; height:100vh; animation:up 11s linear infinite; }
+  @keyframes down { to { transform:translateY(calc(100vh + 240px)); } }
+  @keyframes up { to { transform:translateY(calc(-100vh - 240px)); } }
+  .coords { position:absolute; right:5vw; top:44px; text-align:right; color:#8b979e; font:600 20px/1.35 Saira,sans-serif; }
   .bg, .route { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
   .bg polygon { fill:var(--facet); }
   .route { pointer-events:none; }
@@ -61,6 +75,7 @@
   .wipe span { font:600 clamp(32px,5vw,64px)/1.2 Saira,sans-serif; }
 
   @media (max-width:980px) {
+    .coords { display:none; }
     .board { padding:32px 24px; }
     nav { flex:none; min-height:0; height:calc(var(--n) * 116px); margin-top:28px; }
   }
@@ -70,7 +85,7 @@
     .brief b { font-size:60px; }
     @keyframes rise { from { transform:translateY(100%); } }
   }
-  @media (prefers-reduced-motion:reduce) { .pulse { display:none; } nav, .stage, .wipe, .wipe.in { transition:none; } .brief { animation:none; } }
+  @media (prefers-reduced-motion:reduce) { .pulse, .scan { display:none; } nav, .stage, .wipe, .wipe.in { transition:none; } .brief { animation:none; } }
 
   /* 简历页（0-1） */
   .page a { color:var(--blue); text-underline-offset:5px; }
@@ -104,9 +119,16 @@
 </style>
 </head>
 <body>
-<main class="board">
+<!-- 背景：色块、网格、等高线、扫描光。不想要的话删掉这个 div 就行 -->
+<div class="scene" aria-hidden="true">
   <svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="58,0 100,0 100,62"/><polygon points="0,70 34,100 0,100"/></svg>
+  <div class="grid"></div>
+  <canvas class="land"></canvas>
+  <div class="scan"><canvas class="land"></canvas></div>
+</div>
+<main class="board">
   <header><a class="back home" href="#">← Back to the map</a><h1></h1><p></p></header>
+  <p class="coords" aria-hidden="true">Chengdu 30.6°N 104.1°E<br>Singapore 1.3°N 103.7°E</p>
   <nav aria-label="Stages"></nav>
 </main>
 <div class="page" hidden>
@@ -185,7 +207,7 @@
    加新内容：复制一整个 { ... }, 再改文字，位置会自动排好            */
 const HOME = {
   name: "Zhero",
-  text: "Management science grad turned AI student. Pick a stage to begin.",
+  text: "Operator · ML & Backend",
   stages: [
     { code: "0-1", name: "About me", text: "Who I am, where I've been and what I can do, all in one file.", page: true },
     { code: "0-2", name: "Education", text: "From management science in Chengdu to applied AI in Singapore.", stages: [
@@ -247,7 +269,7 @@ function show(el, text) { el.textContent = text || ""; el.hidden = !text; }
 function render() {
   close();
   const target = HOME.stages.find(s => s.code === at), file = !!(target && target.page);
-  $(".page").hidden = !file; $(".board").hidden = file;
+  $(".scene").classList.toggle("quiet", file); $(".page").hidden = !file; $(".board").hidden = file;
   if (file) { document.title = "About " + HOME.name; scrollTo(0, 0); return; }
   map = target && target.stages ? target : HOME;
   const sub = map !== HOME;
@@ -323,6 +345,42 @@ function start(e) {
   wipe.classList.add("in");
   setTimeout(() => { try { go(s.code); } finally { setTimeout(() => wipe.classList.remove("in"), 120); } }, 800);
 }
+
+/* 背景等高线：用随机地形算出来的，换 SEED 就换一张地形 */
+const SEED = 7;
+function terrain() {
+  const w = innerWidth, h = innerHeight, c = 12, dpr = Math.min(devicePixelRatio || 1, 2);
+  const rnd = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7 + SEED * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const ease = t => t * t * (3 - 2 * t);
+  const noise = (x, y) => {
+    const a = Math.floor(x), b = Math.floor(y), u = ease(x - a), v = ease(y - b);
+    return (rnd(a, b) * (1 - u) + rnd(a + 1, b) * u) * (1 - v) + (rnd(a, b + 1) * (1 - u) + rnd(a + 1, b + 1) * u) * v;
+  };
+  const height = (x, y) => noise(x / 300, y / 300) * .75 + noise(x / 120 + 9, y / 120 + 9) * .25;
+  const nx = Math.ceil(w / c) + 1, ny = Math.ceil(h / c) + 1, z = [];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) z.push(height(i * c, j * c));
+  const thin = new Path2D(), bold = new Path2D();
+  for (let k = 1; k < 20; k++) {
+    const L = k / 20, p = k % 4 ? thin : bold;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const o = j * (nx + 1) + i, q = [z[o], z[o + 1], z[o + nx + 2], z[o + nx + 1]], X = i * c, Y = j * c, hit = [];
+      const cut = (a, b) => (L - a) / (b - a);
+      if (q[0] > L !== q[1] > L) hit.push([X + c * cut(q[0], q[1]), Y]);
+      if (q[1] > L !== q[2] > L) hit.push([X + c, Y + c * cut(q[1], q[2])]);
+      if (q[3] > L !== q[2] > L) hit.push([X + c * cut(q[3], q[2]), Y + c]);
+      if (q[0] > L !== q[3] > L) hit.push([X, Y + c * cut(q[0], q[3])]);
+      for (let n = 0; n + 1 < hit.length; n += 2) { p.moveTo(...hit[n]); p.lineTo(...hit[n + 1]); }
+    }
+  }
+  document.querySelectorAll(".land").forEach((cv, i) => {
+    cv.width = w * dpr; cv.height = h * dpr;
+    const g = cv.getContext("2d"); g.scale(dpr, dpr);
+    g.strokeStyle = i ? "rgba(39,180,255,.6)" : "rgba(150,170,182,.17)";
+    g.lineWidth = 1; g.stroke(thin); g.lineWidth = 2; g.stroke(bold);
+  });
+}
+let wait; addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(terrain, 150); });
+terrain();
 
 $(".close").onclick = close;
 $(".start").onclick = start;
