@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zhero</title>
-<meta name="description" content="个人主页：自我介绍、教育经历、GitHub 和项目">
+<meta name="description" content="Zhero: master's student in Applied AI at NTU, interested in machine learning and backend development.">
 <style>
   :root { --bg:#fff; --ink:#16302b; --soft:#566b66; --line:#dbe5e2; --accent:#0b7a5c; }
   *, *::before { box-sizing:border-box; margin:0; }
   body { background:var(--bg); color:var(--ink); font-size:17px; line-height:1.75;
-    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif; }
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; }
   .page { max-width:1080px; min-height:100vh; min-height:100svh; margin:0 auto; padding:56px 32px;
     display:grid; grid-template-columns:5fr 7fr; gap:88px; align-items:center; }
   h1 { font-size:clamp(44px,6vw,76px); line-height:1.15; font-weight:700; }
-  .intro { margin-top:20px; color:var(--soft); max-width:20em; }
+  .intro { margin-top:20px; color:var(--soft); max-width:24em; text-wrap:balance; }
   .links { margin-top:32px; display:flex; flex-wrap:wrap; gap:12px 28px; }
   .links a { color:var(--accent); font-weight:600; text-underline-offset:6px; }
   a:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
@@ -36,26 +36,26 @@
   <header>
     <h1 id="name"></h1>
     <p class="intro" id="intro"></p>
-    <nav class="links" id="links" aria-label="链接"></nav>
+    <nav class="links" id="links" aria-label="Links"></nav>
   </header>
   <main>
     <section>
-      <h2>关于我</h2>
-      <p>你好，我目前在南洋理工大学读应用人工智能硕士，本科在四川大学学管理科学。</p>
+      <h2>About</h2>
+      <p>Hi, I'm Zhero. I'm a master's student in Applied Artificial Intelligence at Nanyang Technological University. Before that, I studied Management Science at Sichuan University.</p>
     </section>
     <section>
-      <h2>教育经历</h2>
+      <h2>Education</h2>
       <ul>
-        <li><b>南洋理工大学</b><small>应用人工智能，硕士在读</small></li>
-        <li><b>四川大学</b><small>管理科学，本科</small></li>
+        <li><b>Nanyang Technological University</b><small>Master's in Applied Artificial Intelligence, in progress</small></li>
+        <li><b>Sichuan University</b><small>Bachelor's in Management Science</small></li>
       </ul>
     </section>
     <section>
-      <h2>方向</h2>
-      <p>机器学习工程和后端开发。</p>
+      <h2>Focus</h2>
+      <p>Machine learning engineering and backend development.</p>
     </section>
     <section id="projects" hidden>
-      <h2>项目</h2>
+      <h2>Projects</h2>
       <ul></ul>
     </section>
   </main>
@@ -64,7 +64,7 @@
 /* ===== 只需要改这一块 ===== */
 const ME = {
   name: "Zhero",
-  intro: "应用人工智能硕士在读，关注机器学习与后端开发",
+  intro: "Applied AI master's student interested in machine learning and backend development",
   github: "monbananana",     // GitHub 用户名，留空就不显示
   email: "",      // 想公开邮箱就填，留空就不显示
   projects: [     // 留空就不显示“项目”。每个项目一行，照这个格式加：
@@ -80,7 +80,7 @@ $("name").textContent = ME.name;
 $("intro").textContent = ME.intro;
 const link = (text, href) => { const a = el("a", text); a.href = href; $("links").append(a); };
 if (ME.github) link("GitHub", gh);
-if (ME.email) link("邮箱", "mailto:" + ME.email);
+if (ME.email) link("Email", "mailto:" + ME.email);
 ME.projects.forEach(p => {
   const li = document.createElement("li"), a = document.createElement("a");
   a.href = gh + "/" + p.repo;
